@@ -1,6 +1,6 @@
 ,accuracy,precision,recall,f1,roc_auc
-Dummy,0.708,0.0,0.0,0.0,0.5
-Logistic Regression,0.694,0.292,0.103,0.139,0.576
-Random Forest,0.731,0.685,0.149,0.241,0.726
-XGBoost,0.749,0.621,0.397,0.48,0.73
-HistGradientBoosting,0.734,0.601,0.289,0.386,0.69
+Dummy,0.854,0.0,0.0,0.0,0.5
+Logistic Regression,0.854,0.0,0.0,0.0,0.503
+Random Forest,0.854,0.0,0.0,0.0,0.759
+XGBoost,0.857,0.567,0.162,0.25,0.794
+HistGradientBoosting,0.869,0.493,0.257,0.329,0.768
