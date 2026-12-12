@@ -20,8 +20,8 @@ Public data does not say which programs qualify for Workforce Pell, and the idea
 ## 🎯 **Project Highlights**
 
 - Merged College Scorecard, a program-to-occupation crosswalk, county and metro area files, Census ACS, and BLS wages into one table of certificate programs (about 43,000 programs).
-- Built a Colorado label from Colorado Department of Higher Education earnings and placement data: a program is labeled 1 when graduates' Year 1 median earnings beat the county high school baseline and at least 60% of completers appear in Colorado wage records. 343 labeled programs at 22 schools, 21% positive.
-- Compared logistic regression, random forest, XGBoost and histogram gradient boosting with cross-validation grouped by school. XGBoost was best on Colorado (ROC-AUC 0.83, F1 0.52).
+- Built a Colorado label from Colorado Department of Higher Education earnings and placement data: a program is labeled 1 when graduates' Year 1 median earnings beat the county high school baseline and at least 70% of completers appear in Colorado wage records. 343 labeled programs at 22 schools, 15% positive.
+- Compared logistic regression, random forest, XGBoost and histogram gradient boosting with cross-validation grouped by school. XGBoost had the highest ROC-AUC on Colorado (0.79, F1 0.25).
 - Found that program subject drives most of the Colorado result, and that the national completion label mostly reflects school size and type.
 - Scored 41,357 programs in 59 states and territories with an outcome part, a local demand part, and a tier, and used SHAP to explain the model.
 - Cross-checked our earnings and placement numbers against Census PSEO data.
@@ -49,7 +49,7 @@ The analysis tables are in the repository, so you can run the models and the das
 - `data/national_data/readiness_scores.csv` (final scores)
 
 ```bash
-streamlit run dashboard/app.py
+streamlit run dashboard/app_v2.py
 ```
 
 Run the model notebooks from the `notebooks/` folder in Jupyter or VS Code.
@@ -99,14 +99,14 @@ Run order for a full rebuild. The scripts in `data/national_data/` must be run f
 7. `notebooks/national_models.ipynb` and `notebooks/colorado_models.ipynb` train and compare the models.
 8. `notebooks/model_comparison.ipynb` makes the SHAP charts.
 9. `notebooks/readiness_score.ipynb` builds `readiness_scores.csv`.
-10. `streamlit run dashboard/app.py`.
+10. `streamlit run dashboard/app_v2.py`.
 
 If you change `notebooks/model_setup.py` or `notebooks/model_setup_colorado.py`, restart the notebook kernel before rerunning, so the new version is loaded.
 
 ### Repository structure
 
 ```
-dashboard/            Streamlit app (app.py) and its requirements
+dashboard/            Streamlit app (app_v2.py) and its requirements
 data/
   national_data/      Scorecard, crosswalk and ACS inputs, merge and clean scripts, readiness scores, EDA figures
   colorado_data/      Colorado earnings files, label notebook, model table, Colorado EDA script and figures
@@ -161,7 +161,7 @@ Exploratory analysis by Gabby Bui: `notebooks/EDA_merged_dataset.ipynb`, `data/c
 
 ## 🧠 **Model Development**
 
-- **Colorado label:** 1 if Year 1 median earnings are above the county high school baseline (ACS B20004_003E) and at least 60% of completers have wage records, otherwise 0. Both parts are required. The 60% cutoff is a judgment call.
+- **Colorado label:** 1 if Year 1 median earnings are above the county high school baseline (ACS B20004_003E) and at least 70% of completers have wage records, otherwise 0. Both parts are required. The 70% cutoff is a judgment call.
 - **National label:** school completion rate at 70% or higher (College Scorecard C150_L4). It is school-level, so every program at a school shares one value.
 - **Models:** logistic regression, random forest, XGBoost and histogram gradient boosting, compared with a dummy baseline. Model settings were chosen by hand, with no tuning search.
 - **Validation:** 5-fold cross-validation grouped by school (GroupKFold), so no school is in both training and test.
@@ -178,12 +178,12 @@ Exploratory analysis by Gabby Bui: `notebooks/EDA_merged_dataset.ipynb`, `data/c
 | Model | F1 | ROC-AUC |
 |-------|----|---------|
 | Dummy baseline | 0.00 | 0.50 |
-| Logistic regression | 0.12 | 0.51 |
-| Random forest | 0.13 | 0.77 |
-| **XGBoost** | **0.52** | **0.83** |
-| Histogram gradient boosting | 0.50 | 0.81 |
+| Logistic regression | 0.00 | 0.50 |
+| Random forest | 0.00 | 0.76 |
+| **XGBoost** | **0.25** | **0.79** |
+| Histogram gradient boosting | 0.33 | 0.77 |
 
-XGBoost accuracy 0.85, precision 0.75, recall 0.40. Fold scores vary (ROC-AUC 0.74 to 0.92) because each fold holds out only 4 or 5 schools.
+XGBoost accuracy 0.86, precision 0.57, recall 0.16. Fold scores vary (ROC-AUC 0.74 to 0.83) because each fold holds out only 4 or 5 schools.
 
 ### National model (26,857 programs, 2,789 schools)
 
@@ -191,8 +191,8 @@ XGBoost reaches ROC-AUC 0.95 and F1 0.69, but the national label mostly reflects
 
 ### What drives the scores
 
-- **Program subject is the main driver in Colorado.** Subject alone gets ROC-AUC 0.80, and everything except subject gets 0.59. Subject explains about 52% of the variation in the outcome score.
-- Subjects that push toward a positive label include criminal justice, electrical and power installation, environmental control technologies, and legal support. Education, culinary arts and computer science push the other way.
+- **Program subject is the main driver in Colorado.** Subject alone gets ROC-AUC 0.80, and everything except subject gets 0.46 (close to a coin flip). Subject explains about 66% of the variation in the outcome score.
+- Criminal justice (70% of Colorado programs) and electrical and power installation (50%) are positive most often. Every other subject with at least 15 Colorado programs is positive 14% of the time or less.
 - SHAP charts are in `notebooks/shap_colorado_bar.png` and `notebooks/shap_national_beeswarm.png`.
 
 ### Cross-check with Census PSEO (Colorado)
