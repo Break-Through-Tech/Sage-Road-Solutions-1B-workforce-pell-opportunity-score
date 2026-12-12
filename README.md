@@ -228,7 +228,7 @@ XGBoost reaches ROC-AUC 0.95 and F1 0.69, but the national label mostly reflects
 
 ## 📝 **License**
 
-[License to be confirmed with the Challenge Advisor.]
+Free public data, so no license needed!
 
 ---
 
