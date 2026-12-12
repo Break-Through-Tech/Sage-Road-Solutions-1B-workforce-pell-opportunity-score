@@ -336,17 +336,17 @@ elif page == 'Project Overview':
     fig=px.bar(funnel,x='Programs',y='Stage',orientation='h',text='Programs');fig.update_yaxes(autorange='reversed');fig.update_traces(texttemplate='%{text:,}');st.plotly_chart(fig,use_container_width=True)
     st.caption('The first count comes from the merged dataset; the remaining counts come from the saved scores file. Some programs lack the information needed for an outcome or demand score.')
     st.subheader('How the pieces fit together')
-    st.markdown('1. **Merge** College Scorecard, CIP-to-SOC crosswalk, county and metro files, Census ACS and BLS wages.\n2. **Build two labels:** national school completion of at least 70%, and Colorado Year 1 earnings above the high school baseline with at least 50% of completers found in wage records.\n3. **Train and compare** models using school-grouped cross-validation.\n4. **Explain** the models with SHAP.\n5. **Score** programs with outcome and local demand components; display school completion separately.\n6. **Explore** the results.')
+    st.markdown('1. **Merge** College Scorecard, CIP-to-SOC crosswalk, county and metro files, Census ACS and BLS wages.\n2. **Build two labels:** national school completion of at least 70%, and Colorado Year 1 earnings above the high school baseline with at least 60% of completers found in wage records.\n3. **Train and compare** models using school-grouped cross-validation.\n4. **Explain** the models with SHAP.\n5. **Score** programs with outcome and local demand components; display school completion separately.\n6. **Explore** the results.')
     st.subheader('Draft recommendations')
     st.caption('For team and challenge-advisor review.')
     st.markdown('- **Publish program-level completion and placement.** Missing program-level outcomes prevent us from verifying eligibility.\n- **Compare programs within the same subject and school type.** National rankings can be misleading.\n- **Use the score to shortlist, then verify locally.** Check program length, completion, placement and state approval.\n- **Extend the framework state by state.** Add other states with comparable program-level outcome data.')
     st.subheader('How the score is built')
-    st.markdown('- **Predicted outcome:** The Colorado XGBoost model estimates whether graduates’ Year 1 earnings exceed the local high school baseline and at least 50% of completers appear in Colorado wage records. It was trained on 343 programs at 22 schools and applied nationally, only to subjects represented by at least five Colorado programs. These are uncalibrated predictions, not observed employment rates.\n- **Demand:** Average of the percentile ranks for local occupational employment and job concentration. It is unavailable where local data could not be matched.\n- **Overall:** The outcome prediction’s percentile rank averaged with the demand score, when available. Scores are divided into Low, Medium and High categories. Programs without demand data use only the outcome percentile, so the two scoring methods are not directly comparable.\n- **School completion:** Institution-level rate shown separately, not included in the score.')
+    st.markdown('- **Predicted outcome:** The Colorado XGBoost model estimates whether graduates’ Year 1 earnings exceed the local high school baseline and at least 60% of completers appear in Colorado wage records. It was trained on 343 programs at 22 schools (72 labeled positive, about 21%) and applied nationally, only to subjects represented by at least five Colorado programs. These are uncalibrated predictions, not observed employment rates.\n- **Demand:** Average of the percentile ranks for local occupational employment and job concentration. It is unavailable where local data could not be matched.\n- **Overall:** The outcome prediction’s percentile rank averaged with the demand score, when available. Scores are divided into Low, Medium and High categories. Programs without demand data use only the outcome percentile, so the two scoring methods are not directly comparable.\n- **School completion:** Institution-level rate shown separately, not included in the score.')
 
 elif page == 'Models & Explainability':
     st.subheader('Two labels, two sets of models')
     st.write('We evaluated five models on two different outcomes: national school completion and Colorado earnings with a placement proxy. Because the datasets and outcomes differ, the results should not be compared directly.')
-    for heading,name,description in [('National model: school completion at 70% or higher','results_national.csv','26,857 programs at 2,789 schools; about 16% labeled high completion.'),('Colorado model: earnings above baseline and placement proxy at least 50%','results_colorado.csv','343 programs at 22 Colorado schools; about 29% labeled positive.')]:
+    for heading,name,description in [('National model: school completion at 70% or higher','results_national.csv','26,857 programs at 2,789 schools; about 16% labeled high completion.'),('Colorado model: earnings above baseline and placement proxy at least 60%','results_colorado.csv','343 programs at 22 Colorado schools; 72 labeled positive (about 21%).')]:
         st.markdown('### '+heading)
         st.write(description)
         res=read_results(name)
@@ -355,7 +355,7 @@ elif page == 'Models & Explainability':
             cols=[c for c in ['Model','accuracy','precision','recall','f1','roc_auc'] if c in res.columns]
             st.dataframe(res[cols].round(3),hide_index=True,use_container_width=True)
     st.caption('The Dummy model always predicts the most common label. Each Colorado validation fold holds out only four or five schools, so results vary; treat differences of about 0.05 or less cautiously.')
-    folds=pd.DataFrame({'Fold':[1,2,3,4,5],'ROC-AUC':[.84,.72,.79,.70,.60],'F1':[.67,.49,.48,.44,.32]}).melt(id_vars='Fold',var_name='Metric',value_name='Score')
+    folds=pd.DataFrame({'Fold':[1,2,3,4,5],'ROC-AUC':[.921,.848,.757,.873,.741],'F1':[.636,.600,.250,.640,.462]}).melt(id_vars='Fold',var_name='Metric',value_name='Score')
     st.plotly_chart(px.bar(folds,x='Fold',y='Score',color='Metric',barmode='group',range_y=[0,1],title='Colorado XGBoost: score by cross-validation fold'),use_container_width=True)
     st.markdown('### What drives the scores')
     left,right=st.columns(2)
@@ -365,16 +365,16 @@ elif page == 'Models & Explainability':
         else: st.info('Missing notebooks/shap_national_beeswarm.png')
     with right:
         p=NOTEBOOKS/'shap_colorado_bar.png'
-        if p.exists(): st.image(str(p),caption='Colorado SHAP: program subject is the strongest driver.')
+        if p.exists(): st.image(str(p),caption='Legacy Colorado SHAP chart; not recalculated for the 60% placement cutoff.')
         else: st.info('Missing notebooks/shap_colorado_bar.png')
     st.caption('SHAP shows how features influence model predictions, not what causes outcomes.')
     a,b=st.columns(2)
-    with a: simple_bar(['Subject only','All features','Everything except subject'],[.751,.730,.523],'Colorado: ROC-AUC with different inputs','ROC-AUC',fmt_text='%{text:.2f}')
+    with a: simple_bar(['Subject only','All features','Everything except subject'],[.804,.828,.586],'Colorado: ROC-AUC with different inputs','ROC-AUC',fmt_text='%{text:.2f}')
     with b: simple_bar(['School size only','All features','Everything except size'],[.882,.947,.904],'National: ROC-AUC with different inputs','ROC-AUC',fmt_text='%{text:.2f}')
-    st.caption('In Colorado, subject alone performs about as well as the full model; without subject, performance is close to chance. Nationally, school size is important, but other features also contain information about school type.')
-    co_subj={11:(16,.25),43:(23,.83),15:(21,.62),46:(20,.70),52:(33,.27),48:(21,.19),51:(110,.23),47:(24,.17),13:(17,.06),12:(19,.00)}
+    st.caption('In Colorado, subject alone (ROC-AUC 0.804) performs nearly as well as the full model (0.828); without subject, performance is weaker (0.586). Nationally, school size is important, but other features also contain information about school type.')
+    co_subj={11:(16,.06),43:(23,.83),15:(21,.43),46:(20,.60),52:(33,.15),48:(21,.10),51:(110,.15),47:(24,.12),13:(17,.00),12:(19,.00)}
     d=pd.DataFrame({'Subject':[CIP_FAMILIES[k]+f' ({v[0]} programs)' for k,v in co_subj.items()],'Share beating baseline':[v[1]*100 for v in co_subj.values()]}).sort_values('Share beating baseline')
-    st.plotly_chart(px.bar(d,x='Share beating baseline',y='Subject',orientation='h',title='Colorado: share labeled 1 (earnings above baseline and placement proxy ≥50%)',labels={'Share beating baseline':'Percent of programs','Subject':''}),use_container_width=True)
+    st.plotly_chart(px.bar(d,x='Share beating baseline',y='Subject',orientation='h',title='Colorado: share labeled 1 (earnings above baseline and placement proxy ≥60%)',labels={'Share beating baseline':'Percent of programs','Subject':''}),use_container_width=True)
     st.caption('Subjects with at least 15 Colorado programs.')
     st.subheader('Cross-check with Census PSEO (Colorado)')
     st.write('The Colorado earnings results agree with Census PSEO earnings (rank correlation 0.70). PSEO employment rates also track our placement proxy (rank correlation 0.64), but are higher because they include employment anywhere in the U.S. PSEO does not provide the school-level, four-digit CIP employment rates needed to replace our proxy.')

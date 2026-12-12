@@ -158,6 +158,19 @@ class FeatureValidationTests(unittest.TestCase):
             validate(colorado_data(), "colorado", FEATURES), []
         )
 
+    def test_colorado_label_uses_60_percent_placement_cutoff(self):
+        df = colorado_data()
+        df.loc[1, "PLACEMENT"] = 0.55
+        df.loc[1, "LABEL"] = 0
+
+        self.assertEqual(validate(df, "colorado", FEATURES), [])
+
+    def test_colorado_label_includes_exact_60_percent(self):
+        df = colorado_data()
+        df.loc[1, "PLACEMENT"] = 0.60
+
+        self.assertEqual(validate(df, "colorado", FEATURES), [])
+
     def test_duplicate_colorado_key(self):
         df = colorado_data()
         df.loc[1, "DEGREE"] = df.loc[0, "DEGREE"]

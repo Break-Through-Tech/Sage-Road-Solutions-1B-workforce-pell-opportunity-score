@@ -267,7 +267,7 @@ def validate(df, dataset, features):
             # A positive label requires both earnings and placement thresholds.
             expected = (
                 (earnings > baseline)
-                & (placement >= 0.50)
+                & (placement >= 0.60)
             ).astype(int)
 
             invalid_inputs = (

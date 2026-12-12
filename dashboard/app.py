@@ -284,7 +284,7 @@ with tab_overview:
         "1. **Merge** College Scorecard, a program-to-occupation crosswalk, county and metro area files, "
         "Census ACS, and BLS wages into one table of certificate programs.\n"
         "2. **Build two labels:** school completion at 70% or higher (national), and a Colorado label that needs "
-        "Year 1 earnings above the high school baseline and at least 50% of completers found in wage records.\n"
+        "Year 1 earnings above the high school baseline and at least 60% of completers found in wage records.\n"
         "3. **Train and compare models** with cross-validation that keeps each school in either training or testing.\n"
         "4. **Explain them** with SHAP.\n"
         "5. **Score every program** with an outcome part and a demand part, and show school completion alongside.\n"
@@ -324,8 +324,8 @@ with tab_models:
         st.info("notebooks/results_national.csv not found.")
     st.caption("The Dummy model always predicts the most common answer, so it is the floor every model must beat.")
 
-    st.markdown("### Colorado model: earnings beat the high school baseline and placement proxy is at least 50%")
-    st.write("343 programs at 22 Colorado schools. About 29% of programs are labeled 1. The placement proxy is the "
+    st.markdown("### Colorado model: earnings beat the high school baseline and placement proxy is at least 60%")
+    st.write("343 programs at 22 Colorado schools. About 21% of programs are labeled 1. The placement proxy is the "
              "share of completers found in Colorado wage records.")
     co_res = read_results("results_colorado.csv")
     if co_res is not None:
@@ -338,8 +338,8 @@ with tab_models:
 
     folds = pd.DataFrame({
         "Fold": [1, 2, 3, 4, 5],
-        "ROC-AUC": [0.84, 0.72, 0.79, 0.70, 0.60],
-        "F1": [0.67, 0.49, 0.48, 0.44, 0.32],
+        "ROC-AUC": [0.921, 0.848, 0.757, 0.873, 0.741],
+        "F1": [0.636, 0.600, 0.250, 0.640, 0.462],
     }).melt(id_vars="Fold", var_name="Metric", value_name="Score")
     fig = px.bar(folds, x="Fold", y="Score", color="Metric", barmode="group", range_y=[0, 1],
                  title="Colorado XGBoost: score by cross-validation fold")
@@ -352,29 +352,29 @@ with tab_models:
                    "National model (SHAP): school size is by far the strongest driver. Large schools push the score down.")
     with right:
         show_image("shap_colorado_bar.png",
-                   "Colorado model (SHAP): program subject is by far the strongest driver.")
+                   "Legacy Colorado SHAP chart: not recalculated after changing the placement cutoff to 60%.")
     st.caption("SHAP shows how much each feature pushed a prediction up or down. It shows what the model relies on, "
                "not what causes outcomes.")
 
     a, b = st.columns(2)
     with a:
-        simple_bar(["Subject only", "All features", "Everything except subject"], [0.751, 0.730, 0.523],
+        simple_bar(["Subject only", "All features", "Everything except subject"], [0.804, 0.828, 0.586],
                    "Colorado: ROC-AUC with different inputs", "ROC-AUC", fmt="%{text:.2f}")
     with b:
         simple_bar(["School size only", "All features", "Everything except size"], [0.882, 0.947, 0.904],
                    "National: ROC-AUC with different inputs", "ROC-AUC", fmt="%{text:.2f}")
-    st.caption("In Colorado, subject alone predicts as well as the full model, and everything except subject is close to a coin flip (0.50). Nationally, school size alone gets "
+    st.caption("In Colorado, subject alone (ROC-AUC 0.804) predicts nearly as well as the full model (0.828); everything except subject is weaker (0.586). Nationally, school size alone gets "
                "most of the way, but the model still scores well without it, because other columns carry similar "
                "information about school type.")
 
-    co_subj = {11: (16, 0.25), 43: (23, 0.83), 15: (21, 0.62), 46: (20, 0.70), 52: (33, 0.27), 48: (21, 0.19),
-               51: (110, 0.23), 47: (24, 0.17), 13: (17, 0.06), 12: (19, 0.00)}
+    co_subj = {11: (16, 0.06), 43: (23, 0.83), 15: (21, 0.43), 46: (20, 0.60), 52: (33, 0.15), 48: (21, 0.10),
+               51: (110, 0.15), 47: (24, 0.12), 13: (17, 0.00), 12: (19, 0.00)}
     d = pd.DataFrame({
         "Subject": [CIP_FAMILIES[k] + f" ({v[0]} programs)" for k, v in co_subj.items()],
         "Share beating baseline": [v[1] * 100 for v in co_subj.values()],
     }).sort_values("Share beating baseline")
     fig = px.bar(d, x="Share beating baseline", y="Subject", orientation="h",
-                 title="Colorado: share of certificate programs labeled 1 (earnings beat the baseline and placement proxy at least 50%)",
+                 title="Colorado: share of certificate programs labeled 1 (earnings beat the baseline and placement proxy at least 60%)",
                  labels={"Share beating baseline": "Percent of programs", "Subject": ""})
     st.plotly_chart(fig)
     st.caption("Subjects with at least 15 Colorado programs.")
@@ -452,7 +452,7 @@ with tab_about:
         "full-time minimum wage.\n"
         "- We found no public program-level completion or placement data, and program length is available "
         "for only a small share of programs.\n"
-        "- The outcome model's cross-validated ROC-AUC on Colorado was about 0.73 (0.60 to 0.84 across folds), with "
+        "- The outcome model's cross-validated ROC-AUC on Colorado was about 0.83 (0.74 to 0.92 across folds), with "
         "only 22 schools, so treat scores as rough guides.\n"
         "- Subject alone explains about 55% of the variation in the outcome score.\n"
         "- The placement part of the label is a proxy. It counts completers found in Colorado wage records, so "

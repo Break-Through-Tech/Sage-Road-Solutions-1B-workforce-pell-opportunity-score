@@ -310,8 +310,8 @@ for length in ["Under 1 year", "Over 1 year"]:
     d = vis[vis["SHORT"] == length]
     ax.scatter(d["PCT_WITH_WAGE"], d["EARN_MEDIAN"], s=22, color=LEN_COLORS[length], alpha=0.7,
                edgecolor=SURFACE, linewidth=0.8, label=length)
-ax.axvline(0.5, color=INK_2, linewidth=1, linestyle="--")
-ax.text(0.505, ax.get_ylim()[1] * 0.97, "50% placement cutoff used in LABEL", fontsize=8,
+ax.axvline(0.6, color=INK_2, linewidth=1, linestyle="--")
+ax.text(0.605, ax.get_ylim()[1] * 0.97, "60% placement cutoff used in LABEL", fontsize=8,
         color=INK_2, va="top")
 ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0%}")
 ax.yaxis.set_major_formatter(dollars)
@@ -358,8 +358,8 @@ comp = pd.DataFrame({
 print(comp.round(2).to_string())
 
 sub("2.1b Does the label match its own definition?")
-rebuilt = ((mt["EARN_MEDIAN"] > mt["BASELINE"]) & (mt["PLACEMENT"] >= 0.5)).astype(int)
-print("LABEL rows that disagree with (earnings > baseline) and (placement >= 50%):",
+rebuilt = ((mt["EARN_MEDIAN"] > mt["BASELINE"]) & (mt["PLACEMENT"] >= 0.6)).astype(int)
+print("LABEL rows that disagree with (earnings > baseline) and (placement >= 60%):",
       int((rebuilt != mt["LABEL"]).sum()))
 print("LABEL_EARNINGS rows that disagree with (earnings > baseline):",
       int(((mt["EARN_MEDIAN"] > mt["BASELINE"]).astype(int) != mt["LABEL_EARNINGS"]).sum()))
@@ -393,7 +393,7 @@ print("LABEL_EARNINGS balance:")
 print(mt["LABEL_EARNINGS"].value_counts().to_string(), "| share 1 =", round(mt["LABEL_EARNINGS"].mean(), 3))
 
 beat = mt["EARN_MEDIAN"] > mt["BASELINE"]
-placed = mt["PLACEMENT"] >= 0.5
+placed = mt["PLACEMENT"] >= 0.6
 mt["WHY"] = np.select(
     [beat & placed, beat & ~placed, ~beat & placed],
     ["Passes both", "Fails placement only", "Fails earnings only"],
@@ -411,9 +411,9 @@ print(mt["BASELINE"].describe().round(0).to_string())
 print("Distinct baseline values:", mt["BASELINE"].nunique())
 
 near_earn = mt["MARGIN"].abs() <= 2000
-near_place = (mt["PLACEMENT"] - 0.5).abs() <= 0.05
+near_place = (mt["PLACEMENT"] - 0.6).abs() <= 0.05
 print(f"\nFragile labels: within $2,000 of the baseline = {int(near_earn.sum())}, "
-      f"within 5 points of the 50% cutoff = {int(near_place.sum())}, "
+      f"within 5 points of the 60% cutoff = {int(near_place.sum())}, "
       f"either = {int((near_earn | near_place).sum())} of {len(mt)}")
 
 def rate_table(col):
@@ -475,7 +475,7 @@ for why, color in why_colors.items():
     d = mt[mt["WHY"] == why]
     ax.scatter(d["PLACEMENT"], d["RATIO"], s=24, color=color, alpha=0.8, edgecolor=SURFACE,
                linewidth=0.8, label=f"{why} (n={len(d)})")
-ax.axvline(0.5, color=INK_2, linewidth=1, linestyle="--")
+ax.axvline(0.6, color=INK_2, linewidth=1, linestyle="--")
 ax.axhline(1.0, color=INK_2, linewidth=1, linestyle="--")
 ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0%}")
 ax.yaxis.set_major_formatter(lambda x, _: f"{x:.1f}x")

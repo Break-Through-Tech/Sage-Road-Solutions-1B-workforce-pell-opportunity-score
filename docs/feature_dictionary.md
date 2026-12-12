@@ -142,19 +142,19 @@ The Colorado labeling notebook matches institutions and programs, retains record
 | `PLACEMENT` | Derived from `PCT_WITH_WAGE` | Placement proxy; proportion |
 | `BASELINE` | ACS `B20004_003E` | County high school graduate median earnings; dollars |
 | `LABEL_EARNINGS` | Derived | Earnings exceed baseline |
-| `LABEL` | Derived | Earnings exceed baseline and placement is at least 50% |
+| `LABEL` | Derived | Earnings exceed baseline and placement is at least 60% |
 
 ```python
 LABEL = (
     (EARN_MEDIAN > BASELINE)
-    & (PLACEMENT >= 0.50)
+    & (PLACEMENT >= 0.60)
 ).astype(int)
 ```
 
 Verified against the committed Colorado modeling table:
 
 - 343 records across 22 institutions
-- 100 positive labels
+- 72 positive labels
 - 0 mismatches with the implemented formula
 
 The placement proxy does not capture all employment, including some out-of-state and self-employment activity.
